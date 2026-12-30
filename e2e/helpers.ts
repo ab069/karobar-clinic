@@ -16,7 +16,11 @@ export async function accessible(page: Page) {
 }
 export async function signIn(page: Page, code: string, address = "/") {
   await page.goto(address);
-  await page.getByLabel("Staff code").fill(code);
+  await signInHere(page, code);
+}
+/** On the page as it is, which keeps what is in its memory. */
+export async function signInHere(page: Page, code: string) {
+  await page.getByLabel("Staff code").fill(code, { timeout: 20_000 });
   await page.getByLabel("PIN").fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("navigation")).toBeVisible();

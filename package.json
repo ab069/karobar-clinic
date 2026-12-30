@@ -1,6 +1,6 @@
 {
   "name": "karobar-clinic",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Queue, visits, lab, beds and bills for a clinic or a small hospital, with medical notes only for the people who treat the patient. English and Urdu.",
   "license": "AGPL-3.0-only",

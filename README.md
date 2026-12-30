@@ -6,7 +6,7 @@ The queue, the doctor's desk, the lab, the beds and the bills for a clinic or a 
 
 - **Queue and bookings**: a token for every patient, walk-in or booked, and the next step one press away. A screen for the waiting room shows tokens, never names.
 - **The doctor's screen**: call the next patient, see allergies first, write the visit, order tests, print the prescription in English or Urdu on A4 or A5
-- **What you write is kept**: visits, notes, results, summaries and allergies survive a dropped connection, a reload or a form closed by accident, and two people can't overwrite each other. Signing out asks first if something isn't saved
+- **What you write is kept**: visits, notes, results, summaries and allergies survive a dropped connection or a form closed by accident, and two people can't overwrite each other. Signing out, or closing the page, asks first if something isn't saved
 - **Lab and imaging**: tests go from the doctor to the lab, and the result comes back into the visit. A test that won't be done is closed with a reason, so none is forgotten
 - **Beds**: admit, move, notes and vitals over time, discharge, and a bill with the days, the medicines and the advance already worked out
 - **Private by design**: reception, managers and even the owner can't read medical notes, and the owner can see who opened which record

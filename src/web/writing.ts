@@ -148,7 +148,7 @@ export const leftOver = (me: Me, id: string) => (readDraft(visitKey(me, id))?.da
 export const dropDraft = (key: string) => { writers.get(key)?.stop(); keepDraft(key, null); };
 export const stateOf = (key: string) => writers.get(key)?.now().state;
 
-/** Picks up what this person wrote before a reload, or before their session ran out. */
+/** Picks up what this person wrote before their session ran out. */
 export function resume(me: Me): void {
   for (const { key, kept } of allDrafts()) {
     if (!key.startsWith(draftKey(me, "visit:")) || writers.has(key)) continue;
@@ -158,7 +158,12 @@ export function resume(me: Me): void {
   }
 }
 export const saveAll = () => Promise.allSettled([...writers.values()].map((w) => w.save()));
-export const stopAll = () => { for (const w of writers.values()) w.stop(); newest.clear(); };
+/** Stops every writer and forgets what it held, except what belongs to `me`. */
+export function stopAll(me?: Me): void {
+  const others = (key: string) => !(me && key.startsWith(draftKey(me, "")));
+  for (const [key, w] of writers) if (others(key)) w.stop();
+  for (const key of newest.keys()) if (others(key)) newest.delete(key);
+}
 window.addEventListener("online", () => void saveAll());
 
 export function useWriting(visit: OpenVisit, me: Me, reload: () => Promise<void>) {
@@ -171,7 +176,7 @@ export function useWriting(visit: OpenVisit, me: Me, reload: () => Promise<void>
   });
   const { text, state } = useSyncExternalStore(writer.subscribe, writer.now);
   useEffect(() => writer.show(), [writer]);
-  // After a reload there is something to send at once.
+  // After signing in again there is something to send at once.
   useEffect(() => { if (writer.now().state.kind === "unsaved") writer.save().catch(() => {}); }, [writer]);
   useEffect(() => { if (state.kind === "finished") void reload(); }, [state.kind, reload]);
   return { text, state, change: (part: Partial<VisitText>) => writer.change(part), save: () => writer.save(), settle: (theirs: OpenVisit, mine: boolean) => writer.settle(theirs, mine) };

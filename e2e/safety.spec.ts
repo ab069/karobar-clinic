@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { accessible, send, shot, signIn, signOut } from "./helpers.ts";
+import { accessible, send, shot, signIn, signInHere, signOut } from "./helpers.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -213,11 +213,23 @@ test("a visit goes on saving after the doctor leaves the page, and signing out a
 
   // Nothing medical stays behind, whether it was thrown away or saved.
   await page.context().route("**/api/visits/*", (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
+  await page.getByLabel("Findings").fill("Written before the session ran out");
+  await expect(page.getByText("Not saved: the server can't be reached.")).toBeVisible();
+  await page.context().clearCookies();
+  await signInHere(page, "faisal");
+  await page.waitForTimeout(6_000); // longer than a writer waits before it tries again
+  await page.context().clearCookies();
+  await signInHere(page, "amna");
+  await openVisit(page, "Javeria Aslam");
+  await expect(page.getByLabel("Findings")).toHaveValue("");
   await page.getByLabel("Findings").fill("Never saved");
   await signOut(page);
   await press(page, "Throw it away and sign out");
   await expect(page.getByLabel("Staff code")).toBeVisible();
   expect(await kept(page)).toEqual([]);
+  await signInHere(page, "amna");
+  await openVisit(page, "Javeria Aslam");
+  await expect(page.getByLabel("Findings")).toHaveValue("");
   await page.context().close();
 });
 
@@ -248,8 +260,7 @@ test("notes, summaries and allergies survive Escape, another page and a session 
   await expect(nida.locator(".unsaved")).toContainText("Note");
 
   await nida.context().clearCookies();
-  await nida.reload();
-  await signIn(nida, "nida");
+  await signInHere(nida, "nida");
   await open();
   await expect(nida.getByLabel("New note")).toHaveValue("Slept badly");
   await press(nida, "Discharge");
@@ -263,9 +274,14 @@ test("notes, summaries and allergies survive Escape, another page and a session 
   await expect(nida.locator(".allergic")).toContainText("Aspirin: swelling. Eggs");
 
   await nida.context().clearCookies();
-  await signIn(nida, "rafi");
-  await expect(nida.getByRole("heading", { name: "Queue" }).first()).toBeVisible();
+  await signInHere(nida, "rafi");
+  await expect(nida.getByRole("navigation")).toBeVisible();
+  await expect(nida.locator(".unsaved")).toHaveCount(0);
   expect(await kept(nida)).toEqual([]);
+  await nida.context().clearCookies();
+  await signInHere(nida, "nida");
+  await open();
+  await expect(nida.getByLabel("New note")).toHaveValue("");
   for (const page of [amna, nida]) await page.context().close();
 });
 

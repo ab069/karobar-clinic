@@ -10,7 +10,7 @@ let leaving = false;
 /** Who this page belongs to. */
 let owner: string | undefined;
 
-const forget = (me?: Me) => { if (!me) stopAll(); clearTab(me); };
+const forget = (me?: Me) => { stopAll(me); clearTab(me); };
 
 /** Saves what it can before signing out, and asks about the rest. */
 export const signOutSafely: SignOut = async (go) => {

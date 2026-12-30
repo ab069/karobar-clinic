@@ -360,8 +360,7 @@ test("an admission, from the bed to the final bill", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Discharged, still to pay" })).toHaveCount(0);
 });
 
-test("nothing a doctor writes is lost to a dropped connection, a reload or another screen", async ({ page, context, browser }) => {
-  page.on("dialog", (d) => void d.accept());
+test("nothing a doctor writes is lost to a dropped connection or another screen", async ({ page, context, browser }) => {
   await signIn(page, "saima");
   await press(page, /Call next/);
   await expect(page.getByRole("heading", { name: "Usman Tariq" })).toBeVisible();
@@ -377,12 +376,17 @@ test("nothing a doctor writes is lost to a dropped connection, a reload or anoth
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
-  await test.step("the page is reloaded while the network is down", async () => {
+  await test.step("the page is closed while the network is down", async () => {
     await context.route("**/api/visits/*", (route) => (route.request().method() === "PUT" ? route.abort() : route.continue()));
     await page.getByLabel("Findings").fill("Throat red");
     await expect(page.getByText("Not saved: the server can't be reached.")).toBeVisible();
     await shot(page, "13-offline");
-    await page.reload();
+    expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]))).not.toContain("Throat red");
+    const asked = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const ask = await asked;
+    expect(ask.type()).toBe("beforeunload");
+    await ask.dismiss();
     await expect(page.getByLabel("Findings")).toHaveValue("Throat red");
     await context.unroute("**/api/visits/*");
     await expect(page.getByText("Everything is saved")).toBeVisible({ timeout: 15_000 });
