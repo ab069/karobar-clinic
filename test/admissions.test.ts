@@ -22,10 +22,11 @@ describe("beds", () => {
   });
 
   it("holds each patient once, and admits once when the answer got lost", async () => {
-    const [p, one, two] = [await c.patient(), await c.bed(), await c.bed()];
+    const [p, q, one, two, three] = [await c.patient(), await c.patient(), await c.bed(), await c.bed(), await c.bed()];
     const body = { id: uuid(), patientId: p.id, bedId: one, doctorId: c.doctorId, reason: "Dehydration" };
-    const tries = await Promise.all([body, body, { ...body, id: uuid(), bedId: two }].map((b) => c.nurse("POST", "/api/admissions", b)));
-    expect(tries.map((t) => t.status).toSorted()).toEqual([201, 201, 409]);
+    const race = async (...tries: object[]) => (await Promise.all(tries.map((b) => c.nurse("POST", "/api/admissions", b)))).map((t) => t.status).toSorted();
+    expect(await race(body, body)).toEqual([201, 201]);
+    expect(await race({ ...body, id: uuid(), patientId: q.id, bedId: two }, { ...body, id: uuid(), patientId: q.id, bedId: three })).toEqual([201, 409]);
     expect((await c.nurse("POST", "/api/admissions", { ...body, reason: "Other" })).body.code).toBe("already_saved");
     await expect(c.sql`insert into admissions (id, branch_id, patient_id, doctor_id, admitted_by) values (${uuid()}, ${c.branchId}, ${p.id}, ${c.doctorId}, ${c.doctorId})`)
       .rejects.toThrow("one_admission_per_patient");
